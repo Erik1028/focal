@@ -9,13 +9,17 @@ struct LiveView: View {
         GeometryReader { geo in
             let landscape = geo.size.width > geo.size.height
             ZStack {
-                CameraPreview(camera: model.camera,
-                              onTap: { v, d in
-                                  if model.cam.locked { model.camera.unlock() } else { model.tapFocus(view: v, device: d) }
-                              },
-                              onLongPress: { v, d in model.lockFocus(view: v, device: d) },
-                              onPinch: { s, st in model.pinch(s, st) })
-                    .ignoresSafeArea()
+                if model.mode.isSimulated {
+                    DemoFrame()                               // the simulator has no camera
+                } else {
+                    CameraPreview(camera: model.camera,
+                                  onTap: { v, d in
+                                      if model.cam.locked { model.camera.unlock() } else { model.tapFocus(view: v, device: d) }
+                                  },
+                                  onLongPress: { v, d in model.lockFocus(view: v, device: d) },
+                                  onPinch: { s, st in model.pinch(s, st) })
+                        .ignoresSafeArea()
+                }
 
                 if let p = model.focusMark {
                     FocusMark(locked: model.cam.locked)

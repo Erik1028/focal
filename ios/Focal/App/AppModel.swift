@@ -12,6 +12,27 @@ enum LinkPhase: Equatable {
 
 enum Health { case ok, warn, bad }
 
+/// Launch arguments for the simulator checks in CI:
+///   -focalDemo <scene>  renders a screen with fake state (no camera, no network) for screenshots
+///   -focalTest <link>   streams a synthetic test pattern to a real Focal server (end-to-end test)
+enum LaunchMode {
+    case normal
+    case demo(String)
+    case test(String)
+
+    static let current: LaunchMode = {
+        let d = UserDefaults.standard
+        if let s = d.string(forKey: "focalDemo") { return .demo(s) }
+        if let s = d.string(forKey: "focalTest") { return .test(s) }
+        return .normal
+    }()
+
+    var isSimulated: Bool {
+        if case .normal = self { return false }
+        return true
+    }
+}
+
 /// Ties the camera, the WebRTC engine and the relay socket together. Main queue only.
 final class AppModel: ObservableObject {
     @Published private(set) var link: PCLink?
@@ -38,6 +59,8 @@ final class AppModel: ObservableObject {
 
     let camera = CameraController()
     let engine = StreamEngine()
+    let mode = LaunchMode.current
+    private let testPattern = TestPattern()
     private var signaling: Signaling?
     private var reconnect: DispatchWorkItem?
     private var statsTimer: Timer?
@@ -73,9 +96,19 @@ final class AppModel: ObservableObject {
                                         queue: .main) { [weak self] _ in self?.updateOrientation() })
         thermal = ProcessInfo.processInfo.thermalState
 
-        // like the Safari page's autostart: a known PC reconnects on launch
-        if let link {
-            DispatchQueue.main.async { self.start(link) }
+        switch mode {
+        case .demo(let scene):
+            DispatchQueue.main.async { self.applyDemo(scene) }
+        case .test(let s):
+            if let l = PCLink(s) {
+                CertPins.clear(l.host)
+                DispatchQueue.main.async { self.start(l) }
+            }
+        case .normal:
+            // like the Safari page's autostart: a known PC reconnects on launch
+            if let link {
+                DispatchQueue.main.async { self.start(link) }
+            }
         }
     }
 
@@ -101,6 +134,10 @@ final class AppModel: ObservableObject {
         teardown()
         link = l
         UserDefaults.standard.set(l.raw, forKey: "link")
+        if case .test = mode {
+            begin(l)                                  // the test pattern needs no camera permission
+            return
+        }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             begin(l)
@@ -123,8 +160,14 @@ final class AppModel: ObservableObject {
         phase = .connecting
         UIApplication.shared.isIdleTimerDisabled = true
         updateOrientation()
-        camera.start(position: position, quality: quality)
-        engine.configure(maxKbps: quality.kbps, fps: quality.fps, auto: autoBitrate)
+        if case .test = mode {
+            cam = Self.demoCamera
+            testPattern.start(width: 1280, height: 720, fps: 30) { [engine] pb, ns in engine.push(pb, ns) }
+            engine.configure(maxKbps: Quality.p720_30.kbps, fps: 30, auto: autoBitrate)
+        } else {
+            camera.start(position: position, quality: quality)
+            engine.configure(maxKbps: quality.kbps, fps: quality.fps, auto: autoBitrate)
+        }
         let sig = Signaling(link: l)
         signaling = sig
         sig.onEvent = { [weak self, weak sig] ev in
@@ -163,7 +206,8 @@ final class AppModel: ObservableObject {
         signaling?.invalidate()
         signaling = nil
         engine.closeAll()
-        camera.stop()
+        testPattern.stop()
+        if !mode.isSimulated { camera.stop() }
         UIApplication.shared.isIdleTimerDisabled = false
         wake()
         viewers = 0
@@ -382,6 +426,54 @@ final class AppModel: ObservableObject {
             if running, signaling?.isOpen != true { scheduleReconnect() }
         default:
             break
+        }
+    }
+
+    // MARK: simulator demo (CI screenshots)
+
+    static let demoCamera: CameraState = {
+        var c = CameraState()
+        c.running = true
+        c.lenses = [LensChip(id: "uw", label: "0.5", display: 0.5),
+                    LensChip(id: "w", label: "1", display: 1),
+                    LensChip(id: "t", label: "3", display: 3)]
+        c.zoom = 1
+        c.minZoom = 0.5
+        c.maxZoom = 10
+        c.torchAvailable = true
+        c.active = .p720_30
+        c.available = Quality.allCases
+        return c
+    }()
+
+    private func applyDemo(_ scene: String) {
+        link = PCLink("https://192.168.1.100:8443/?k=demo")
+        let live = StreamStats(width: 1280, height: 720, fps: 30, mbps: 2.8, lossPct: 0, rttMs: 14)
+        switch scene {
+        case "connect-error":
+            phase = .failed("Wrong or missing key. Scan the QR code shown in Focal on your PC.")
+        case "scanner":
+            showScanner = true
+        case "waiting":
+            running = true; cam = Self.demoCamera; phase = .waiting
+        case "live", "live-landscape", "live-bias", "dim":
+            running = true; cam = Self.demoCamera; phase = .live; viewers = 1; stats = live; health = .ok
+            if scene == "live-bias" {
+                showBias = true
+                focusMark = CGPoint(x: 230, y: 360)
+            }
+            if scene == "dim" { dimmed = true }
+            if scene == "live-landscape" { requestLandscape() }
+        default:
+            break                                   // "connect": the first screen as is
+        }
+    }
+
+    private func requestLandscape() {
+        guard #available(iOS 16.0, *) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
         }
     }
 
