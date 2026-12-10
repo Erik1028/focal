@@ -2,8 +2,7 @@
 
 Joins the relay as a viewer — exactly like the PC preview / virtual-camera bridge — lets the app
 (running in the iOS Simulator with -focalTest) stream to it, and asserts that real, decoded video
-arrives. Importing server.py applies the server's own aiortc patches (the high-REMB estimator, the big
-UDP buffer), so this viewer ramps up the way the real bridge does. Prints FIRST_FRAME as soon as video
+arrives. It installs the server's high-REMB estimator, so it ramps up the way the real bridge does. Prints FIRST_FRAME as soon as video
 flows (the workflow waits for it to take a screenshot of the app in its LIVE state).
 
 Pass = H.264 video at a usable frame rate, and exactly ONE offer (the app did not drop and re-open its
@@ -17,13 +16,26 @@ import os
 import sys
 import time
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "server"))
-import server  # noqa: E402,F401  (applies Focal's aiortc patches; does not start a server)
+import aiohttp
+import aiortc.rtcrtpreceiver as _aiortc_recv
+from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
+from aiortc.rate import RemoteBitrateEstimator as _RealBitrateEstimator
+from aiortc.sdp import candidate_from_sdp
 
-import aiohttp  # noqa: E402
-from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription  # noqa: E402
-from aiortc.sdp import candidate_from_sdp  # noqa: E402
+
+# The same high-REMB estimator server.py installs for its own vcam bridge, so this viewer lets the
+# phone ramp up the way the real PC side does. (server.py's other patch, a 16 MB UDP receive buffer,
+# is NOT copied: macOS caps socket buffers at 6 MB on CI and then refuses to bind the interface.)
+class _HighRembEstimator(_RealBitrateEstimator):
+    def add(self, *args, **kwargs):
+        result = super().add(*args, **kwargs)
+        if result is not None:
+            _, ssrcs = result
+            return (40_000_000, ssrcs)
+        return result
+
+
+_aiortc_recv.RemoteBitrateEstimator = _HighRembEstimator
 
 RELAY = "http://127.0.0.1:8080/relay"
 

@@ -119,9 +119,6 @@ jobs:
       - name: End-to-end against the real Focal server
         run: |
           python -m pip install -q aiohttp aiortc av numpy cryptography
-          # Focal's server asks for a 16 MB UDP receive buffer (its green-frame fix); macOS caps socket
-          # buffers at 8 MB and then refuses to bind (ENOBUFS), so raise the cap like a Windows PC has it
-          sudo sysctl -w kern.ipc.maxsockbuf=33554432
           python server/make_cert.py
           # the server on this branch is the committed one (no --no-vcam flag yet); its own vcam bridge then
           # joins as a SECOND viewer (it can't open a virtual camera on macOS and says so once) - which
