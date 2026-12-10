@@ -31,6 +31,8 @@ final class Signaling: NSObject, URLSessionWebSocketDelegate {
     }
 
     var isOpen: Bool { task != nil && opened }
+    /// Open OR still opening — a reconnect must leave such a socket alone.
+    var isActive: Bool { task != nil }
     private var opened = false
 
     // MARK: ICE servers (STUN / TURN) from the PC

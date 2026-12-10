@@ -39,7 +39,13 @@ final class Viewer: NSObject, RTCPeerConnectionDelegate {
     func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
     func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
-    func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {}
+
+    // REQUIRED, so Swift always binds it to the right selector — the dependable "connection changed" signal
+    func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {
+        DispatchQueue.main.async { [weak self] in
+            self?.engine?.reportAggregate()
+        }
+    }
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
@@ -56,6 +62,10 @@ final class Viewer: NSObject, RTCPeerConnectionDelegate {
         }
     }
 
+    // OPTIONAL and sharing its Swift name with four required methods: without the explicit selector
+    // Swift binds it as "peerConnection:didChange:", WebRTC never calls it, and the app never shows
+    // LIVE (caught by the CI end-to-end screenshot: video flowing, pill stuck on "waiting")
+    @objc(peerConnection:didChangeConnectionState:)
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
         DispatchQueue.main.async { [weak self] in
             self?.engine?.reportAggregate()
@@ -147,6 +157,12 @@ final class StreamEngine {
         v.sender = pc.add(track, streamIds: ["focal"])
         viewers[id] = v
         applyParams(v)
+        // start the bandwidth estimate near the target instead of WebRTC's ~300 kbps default, so the
+        // picture opens sharp on a LAN instead of crawling up from 360p (the PC side's own estimate
+        // still takes over within seconds, and pulls this down on a weak line)
+        let start = min(autoBitrate ? targetKbps : maxKbps, 1500) * 1000
+        _ = pc.setBweMinBitrateBps(NSNumber(value: 300_000), currentBitrateBps: NSNumber(value: start),
+                                   maxBitrateBps: nil)
         pc.offer(for: none) { [weak self] sdp, _ in
             guard let sdp else { return }
             pc.setLocalDescription(sdp) { err in

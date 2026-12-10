@@ -265,8 +265,10 @@ final class AppModel: ObservableObject {
     private func scheduleReconnect() {
         reconnect?.cancel()
         let w = DispatchWorkItem { [weak self] in
-            guard let self, self.running else { return }
-            self.signaling?.connect()
+            // re-check at fire time: the socket may have come up in the meantime (at launch the
+            // app turns active while the first connect is still in flight) — never kill a live one
+            guard let self, self.running, let sig = self.signaling, !sig.isActive else { return }
+            sig.connect()
         }
         reconnect = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
@@ -281,6 +283,7 @@ final class AppModel: ObservableObject {
     // MARK: stats -> the PC's HUD + bitrate control
 
     private func tickStats() {
+        engine.reportAggregate()                      // safety net: the status converges even if a callback is lost
         engine.sampleStats { [weak self] s in
             guard let self else { return }
             self.stats = s
@@ -423,7 +426,7 @@ final class AppModel: ObservableObject {
             wake()
         case .active:
             updateOrientation()
-            if running, signaling?.isOpen != true { scheduleReconnect() }
+            if running, signaling?.isActive != true { scheduleReconnect() }
         default:
             break
         }

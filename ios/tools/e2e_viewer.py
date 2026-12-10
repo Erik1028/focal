@@ -2,17 +2,28 @@
 
 Joins the relay as a viewer — exactly like the PC preview / virtual-camera bridge — lets the app
 (running in the iOS Simulator with -focalTest) stream to it, and asserts that real, decoded video
-arrives: frame rate, size and the negotiated codec. Prints FIRST_FRAME as soon as video flows (the
-workflow waits for it to take a screenshot of the app in its LIVE state).
+arrives. Importing server.py applies the server's own aiortc patches (the high-REMB estimator, the big
+UDP buffer), so this viewer ramps up the way the real bridge does. Prints FIRST_FRAME as soon as video
+flows (the workflow waits for it to take a screenshot of the app in its LIVE state).
+
+Pass = H.264 video at a usable frame rate, and exactly ONE offer (the app did not drop and re-open its
+connection mid-stream). Resolution is reported, not enforced: the simulator encodes in software on a
+shared CI machine, so it is no measure of the phone's hardware encoder.
 """
 import asyncio
+import collections
 import json
+import os
 import sys
 import time
 
-import aiohttp
-from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
-from aiortc.sdp import candidate_from_sdp
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "server"))
+import server  # noqa: E402,F401  (applies Focal's aiortc patches; does not start a server)
+
+import aiohttp  # noqa: E402
+from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription  # noqa: E402
+from aiortc.sdp import candidate_from_sdp  # noqa: E402
 
 RELAY = "http://127.0.0.1:8080/relay"
 
@@ -28,9 +39,10 @@ def negotiated_codec(sdp):
     return names.get(order[0]) if order else None
 
 
-async def run(timeout=120.0, collect=10.0):
+async def run(timeout=120.0, collect=12.0):
     first = asyncio.Event()
-    st = {"frames": 0, "w": 0, "h": 0, "t0": None, "codec": None, "meta": 0}
+    sizes = collections.Counter()
+    st = {"frames": 0, "t0": None, "codec": None, "offers": 0, "left": 0}
     pc = None
 
     async def consume(track):
@@ -44,7 +56,7 @@ async def run(timeout=120.0, collect=10.0):
                 print("FIRST_FRAME", f.width, f.height, flush=True)
                 first.set()
             st["frames"] += 1
-            st["w"], st["h"] = f.width, f.height
+            sizes[(f.width, f.height)] += 1
 
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(RELAY, heartbeat=20) as ws:
@@ -59,7 +71,8 @@ async def run(timeout=120.0, collect=10.0):
                     d = json.loads(msg.data)
                     t = d.get("type")
                     if t == "offer":
-                        print("offer from the phone", flush=True)
+                        st["offers"] += 1
+                        print("offer from the phone #%d" % st["offers"], flush=True)
                         if pc is not None:
                             await pc.close()
                         pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
@@ -86,6 +99,7 @@ async def run(timeout=120.0, collect=10.0):
                             except Exception as e:
                                 print("ice skipped:", e, flush=True)
                     elif t == "peer-gone":
+                        st["left"] += 1
                         print("the phone left", flush=True)
 
             task = asyncio.ensure_future(reader())
@@ -96,16 +110,28 @@ async def run(timeout=120.0, collect=10.0):
                 task.cancel()
                 return 1
             await asyncio.sleep(collect)
+            # snapshot BEFORE closing: frames still arrive while the connection shuts down
             dur = max(0.001, time.monotonic() - st["t0"])
-            fps = st["frames"] / dur
-            print(f"RESULT frames={st['frames']} fps={fps:.1f} size={st['w']}x{st['h']} codec={st['codec']}",
-                  flush=True)
+            frames, fps = st["frames"], st["frames"] / dur
+            seen = dict(sizes)
             task.cancel()
             if pc is not None:
                 await pc.close()
-            ok = fps >= 12 and st["w"] >= 640 and st["h"] >= 360
-            print("PASS" if ok else "FAIL", flush=True)
-            return 0 if ok else 1
+
+    top = max(seen, key=lambda s: s[0] * s[1]) if seen else (0, 0)
+    common = max(seen, key=seen.get) if seen else (0, 0)
+    print(f"RESULT frames={frames} fps={fps:.1f} codec={st['codec']} offers={st['offers']} "
+          f"phone_left={st['left']}", flush=True)
+    print(f"QUALITY largest={top[0]}x{top[1]} most_frames={common[0]}x{common[1]} sizes={seen}", flush=True)
+    problems = []
+    if fps < 12:
+        problems.append(f"frame rate {fps:.1f} < 12")
+    if st["codec"] != "H264":
+        problems.append(f"codec {st['codec']} is not H264 (no hardware encoder on the phone)")
+    if st["offers"] != 1 or st["left"]:
+        problems.append(f"the app re-connected mid-stream (offers={st['offers']}, left={st['left']})")
+    print("PASS" if not problems else "FAIL: " + "; ".join(problems), flush=True)
+    return 0 if not problems else 1
 
 
 if __name__ == "__main__":
