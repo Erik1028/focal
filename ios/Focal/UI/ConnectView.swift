@@ -38,41 +38,39 @@ struct ConnectView: View {
                     .padding(.bottom, 14)
                 }
 
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Connect to your PC")
-                            .font(.headline)
-                        Text("Open Focal on your PC and scan the QR code in its window. "
-                             + "Your phone and PC need to be on the same Wi-Fi.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.dim)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    GlassGroup(spacing: 12) {
-                        VStack(spacing: 12) {
-                            GlassPillButton(title: "Scan QR code", systemName: "qrcode.viewfinder", prominent: true) {
-                                model.showScanner = true
+                // controls float straight on the backdrop: glass belongs to the control layer only,
+                // never glass-on-glass
+                GlassGroup(spacing: 12) {
+                    VStack(spacing: 12) {
+                        GlassPillButton(title: "Scan QR code", systemName: "qrcode.viewfinder", prominent: true) {
+                            model.showScanner = true
+                        }
+                        if let link = model.link {
+                            GlassPillButton(title: "Reconnect to \(link.shortDisplay)",
+                                            systemName: "arrow.clockwise") {
+                                model.start(link)
                             }
-                            if let link = model.link {
-                                GlassPillButton(title: "Reconnect to \(link.display)",
-                                                systemName: "arrow.clockwise") {
-                                    model.start(link)
-                                }
-                            }
-                            GlassPillButton(title: "Paste link", systemName: "doc.on.clipboard") {
-                                model.pasteLink()
-                            }
+                        }
+                        GlassPillButton(title: "Paste link", systemName: "doc.on.clipboard") {
+                            model.pasteLink()
                         }
                     }
                 }
-                .padding(20)
-                .glassSurface(RoundedRectangle(cornerRadius: 30, style: .continuous))
+
+                Text("Open Focal on your PC and scan the QR code in its window. "
+                     + "Your iPhone and PC need to be on the same Wi-Fi.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.dim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 16)
 
                 if model.link != nil {
                     Button("Forget this PC") { model.forgetPC() }
-                        .font(.footnote)
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(Theme.faint)
-                        .padding(.top, 16)
+                        .padding(.top, 10)
                 }
                 Spacer(minLength: 24)
             }
@@ -91,22 +89,26 @@ struct ConnectView: View {
 }
 
 /// Soft colour behind the glass, so there is something for it to bend.
+/// The glows sit in an overlay so their fixed size never widens the screen's layout.
 struct Backdrop: View {
     var body: some View {
-        ZStack {
-            Theme.bg
-            Circle()
-                .fill(Theme.accentA.opacity(0.55))
-                .frame(width: 420, height: 420)
-                .blur(radius: 120)
-                .offset(x: -130, y: -260)
-            Circle()
-                .fill(Theme.accentB.opacity(0.55))
-                .frame(width: 460, height: 460)
-                .blur(radius: 130)
-                .offset(x: 150, y: 260)
-        }
-        .ignoresSafeArea()
+        Theme.bg
+            .overlay(
+                ZStack {
+                    Circle()
+                        .fill(Theme.accentA.opacity(0.55))
+                        .frame(width: 420, height: 420)
+                        .blur(radius: 120)
+                        .offset(x: -130, y: -260)
+                    Circle()
+                        .fill(Theme.accentB.opacity(0.55))
+                        .frame(width: 460, height: 460)
+                        .blur(radius: 130)
+                        .offset(x: 150, y: 260)
+                }
+            )
+            .clipped()
+            .ignoresSafeArea()
     }
 }
 

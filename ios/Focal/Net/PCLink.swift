@@ -39,6 +39,12 @@ struct PCLink: Equatable {
         if let port { return "\(host):\(port)" }
         return host
     }
+
+    /// Without Focal's usual port, for tight labels.
+    var shortDisplay: String {
+        if let port, port != 8443 { return "\(host):\(port)" }
+        return host
+    }
 }
 
 /// Trust-on-first-use pins for PCs whose certificate the phone can't verify itself (Focal's own CA is

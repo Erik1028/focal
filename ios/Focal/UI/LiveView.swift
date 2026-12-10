@@ -61,13 +61,13 @@ struct LiveView: View {
                 .padding(.bottom, landscape ? 8 : 14)
 
                 if landscape {
-                    HStack(spacing: 12) {
+                    // phone on a stand: buttons in one column on the trailing edge, the lens chips in
+                    // their own column beside it (stacked together they don't fit the short side)
+                    HStack(alignment: .center, spacing: 14) {
                         Spacer()
                         if model.showBias { BiasSlider().frame(width: 260) }
-                        VStack(spacing: 12) {
-                            LensBar(vertical: true)
-                            ControlRow(vertical: true)
-                        }
+                        LensBar(vertical: true)
+                        ControlRow(vertical: true, size: 46)
                     }
                     .padding(.trailing, 14)
                     .padding(.vertical, 12)
@@ -195,11 +195,12 @@ struct LensBar: View {
 struct ControlRow: View {
     @EnvironmentObject var model: AppModel
     var vertical: Bool
+    var size: CGFloat = 50
 
     var body: some View {
         GlassGroup(spacing: 14) {
             if vertical {
-                VStack(spacing: 14) { buttons }
+                VStack(spacing: 12) { buttons }
             } else {
                 HStack(spacing: 14) { buttons }
             }
@@ -208,18 +209,20 @@ struct ControlRow: View {
 
     @ViewBuilder
     private var buttons: some View {
-        GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera") { model.flip() }
-        GlassIconButton(systemName: model.cam.torchOn ? "bolt.fill" : "bolt.slash",
+        GlassIconButton(systemName: "arrow.triangle.2.circlepath.camera", size: size) { model.flip() }
+        GlassIconButton(systemName: model.cam.torchOn ? "flashlight.on.fill" : "flashlight.off.fill",
                         active: model.cam.torchOn,
+                        size: size,
                         enabled: model.cam.torchAvailable) { model.toggleTorch() }
-        QualityMenu()
-        GlassIconButton(systemName: "moon.fill") { model.dim() }
-        GlassIconButton(systemName: "stop.fill", tint: Theme.bad.opacity(0.85)) { model.stop() }
+        QualityMenu(size: size)
+        GlassIconButton(systemName: "moon.fill", size: size) { model.dim() }
+        GlassIconButton(systemName: "stop.fill", tint: Theme.bad.opacity(0.85), size: size) { model.stop() }
     }
 }
 
 struct QualityMenu: View {
     @EnvironmentObject var model: AppModel
+    var size: CGFloat = 50
 
     var body: some View {
         Menu {
@@ -247,9 +250,9 @@ struct QualityMenu: View {
             }
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: size * 0.36, weight: .semibold))
                 .foregroundStyle(Color.white)
-                .frame(width: 50, height: 50)
+                .frame(width: size, height: size)
                 .contentShape(Circle())
                 .glassSurface(Circle(), interactive: true)
         }
