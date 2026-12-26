@@ -26,6 +26,16 @@ def check(name, ok, extra=""):
     if not ok: fails.append(name)
 
 
+async def hung_up(ws, wait, send=None):
+    """Did Focal end this connection? Depending on timing that shows as a close message, or as an error while
+    aiohttp answers one last ping on a line that is already closed."""
+    try:
+        if send: await ws.send_str(send)
+        return (await ws.receive(timeout=wait)).type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSING, aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR)
+    except ConnectionError: return True      # aiohttp.ClientConnectionResetError is one too
+    except asyncio.TimeoutError: return False
+
+
 def lan_ip():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.connect(("8.8.8.8", 80))
@@ -182,8 +192,8 @@ async def main():
             rebound = {"Host": "evil.example:8080", "Origin": "http://evil.example"}
             check("...also one whose name points at this PC", (await hello("ws://127.0.0.1:8080/relay", rebound, role="viewer"))[1] == "denied")
             silent = await http.ws_connect(f"ws://{ip}:8080/relay")
-            fat = await http.ws_connect(f"ws://{ip}:8080/relay"); await fat.send_str("x" * 300_000)
-            check("oversized message ends the connection", (await fat.receive(timeout=5)).type != aiohttp.WSMsgType.TEXT)
+            fat = await http.ws_connect(f"ws://{ip}:8080/relay")
+            check("oversized message ends the connection", await hung_up(fat, 5, "x" * 300_000))
 
             await win.size(1320, 780, 1.5); await asyncio.sleep(.5)
             demo = "view.ip='192.168.1.20'; view.cam_url='https://192.168.1.20:8443/?k=demo'; view.cert_url='http://192.168.1.20:8080/#k=demo'; view.qr=" + json.dumps(qr_svg("https://192.168.1.20:8443/?k=demo")) + ";"
@@ -233,10 +243,7 @@ async def main():
             await phone.js("document.getElementById('sheetClose').click()")
             await win.call("Emulation.clearDeviceMetricsOverride")
 
-            try: gone = (await silent.receive(timeout=12)).type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR)
-            except aiohttp.ClientConnectionResetError: gone = True     # answering an old ping on the closed line
-            except asyncio.TimeoutError: gone = False
-            check("a connection that never says hello is dropped", gone)
+            check("a connection that never says hello is dropped", await hung_up(silent, 12))
 
             # ---- window
             h = window_of(focal.pid)
