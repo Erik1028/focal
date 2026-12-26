@@ -1,0 +1,70 @@
+# Builds Focal.exe, then runs it for real: the phone page in Edge with a demo picture as its camera, the
+# picture arriving in Focal's window. The exe of a green run is what a release ships.
+name: Focal for Windows
+
+on:
+  push:
+    branches: [main, rust]
+    paths: ["rust/**", "web/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["rust/**", "web/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: cargo-${{ hashFiles('rust/Cargo.lock') }}
+      - name: Unit tests
+        working-directory: rust
+        run: cargo test --release --locked
+      - name: Build
+        working-directory: rust
+        run: |
+          cargo build --release --locked
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/focal.exe dist/Focal.exe
+          Get-FileHash dist/Focal.exe | Format-List
+          (Get-Item dist/Focal.exe).Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Focal
+          path: rust/dist/Focal.exe
+
+  try-it:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Focal
+          path: exe
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet aiohttp cryptography qrcode
+      # The runner is an administrator, and WebView2 takes debugging switches from the environment only in a
+      # normal user's app; a machine policy works for both.
+      - run: reg add "HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments" /v Focal.exe /t REG_SZ /d "--remote-debugging-port=9333" /f
+      - run: python rust/tests/e2e.py exe/Focal.exe shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: shots

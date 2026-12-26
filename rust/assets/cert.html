@@ -1,0 +1,72 @@
+<!doctype html><html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name=theme-color content="#0e1116">
+<title>Focal - Setup</title>
+<style>
+:root{--bg:#0e1116;--card:#161b22;--line:#222b36;--txt:#e6edf3;--mut:#8b97a6;--acc:#3fb950;--acc2:#2ea043;--warn:#d29922}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ background:radial-gradient(130% 90% at 50% -10%,#1b2231,#0d1117 60%);color:var(--txt);margin:0;
+ padding:calc(env(safe-area-inset-top,0px) + 22px) 18px 44px;line-height:1.5}
+.wrap{max-width:470px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);font-size:14px;margin:0 0 18px}
+.status{display:flex;align-items:center;gap:11px;padding:13px 15px;border-radius:14px;margin-bottom:16px;
+ border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14.5px}
+.status .ic{width:22px;height:22px;flex:0 0 auto}
+.status.ok{border-color:rgba(63,185,80,.55);background:rgba(63,185,80,.13);color:#7ee08a}
+.status.wait{border-color:rgba(210,153,34,.4);color:#e3b341}
+.step{display:flex;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin:11px 0}
+.num{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#21262d;border:1px solid var(--line);
+ display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--acc)}
+.step h3{margin:1px 0 5px;font-size:15px}.step p{margin:0;color:var(--mut);font-size:13.5px}.step b{color:var(--txt)}
+.path{display:inline-block;background:#0b0e13;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:12.5px;margin-top:7px}
+a.btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:16px;padding:15px;border-radius:13px;margin:10px 0}
+.dl{background:var(--acc2);color:#fff;border:1px solid var(--acc)}
+.go{background:#21262d;color:var(--mut);border:1px solid var(--line);transition:.25s}
+.go.ready{background:var(--acc);color:#06210d;border-color:var(--acc);box-shadow:0 6px 22px rgba(46,160,67,.4)}
+.hint{color:var(--mut);font-size:12.5px;text-align:center;margin-top:14px}
+code{background:#0b0e13;border:1px solid var(--line);padding:2px 6px;border-radius:6px;word-break:break-all;font-size:12.5px}
+</style></head><body><div class=wrap>
+<h1>&#128247; Focal - Setup</h1>
+<p class=sub>Install the certificate once, then open the camera. Takes about a minute.</p>
+
+<div class="status wait" id=st>
+ <svg class=ic viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><circle cx=12 cy=12 r=9/><path d="M12 7v5l3 2"/></svg>
+ <span id=stt>Checking certificate&hellip;</span></div>
+
+<a class="btn dl" href="/phonecam-ca.cer">&#11015; Download certificate</a>
+
+<div class=step><div class=num>1</div><div><h3>Allow the download</h3>
+ <p>In the pop-up tap <b>Allow</b>. Then it says &ldquo;Profile Downloaded&rdquo;.</p></div></div>
+<div class=step><div class=num>2</div><div><h3>Install the profile</h3>
+ <p>Open <b>Settings</b> &mdash; at the very top tap <b>Profile Downloaded</b> &rarr; <b>Install</b> (top-right) and enter your passcode.</p>
+ <span class=path>Settings &rsaquo; Profile Downloaded &rsaquo; Install</span></div></div>
+<div class=step><div class=num>3</div><div><h3>Trust the certificate <b>(required!)</b></h3>
+ <p>Turn <b>ON</b> the switch next to &ldquo;PhoneCam Local CA&rdquo;.</p>
+ <span class=path>Settings &rsaquo; General &rsaquo; About &rsaquo; Certificate Trust Settings</span></div></div>
+
+<a class="btn go" id=go href="#">Open the camera &rarr;</a>
+<p class=hint id=hint>The button turns green once the certificate is trusted.</p>
+</div>
+<script>
+var HTTPS='__HTTPS__', KEY=(location.hash+location.search).match(/[#?&]k=([\w-]+)/); KEY=KEY?KEY[1]:'';
+var host=location.hostname, base='https://'+host+':'+HTTPS+'/';
+document.getElementById('go').href = base + '?k=' + KEY;
+if(!KEY){ document.getElementById('go').style.display='none'; }   // typed in by hand: the key is in the QR code
+var isiOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!isiOS){ document.querySelector('.sub').innerHTML='Install the certificate, then open the camera. '+
+ '(These steps are for iPhone; on other devices your browser will prompt to trust it.)'; }
+var trusted=false, WAIT=KEY?'The button turns green once the certificate is trusted.':'This page tells you once the certificate is trusted.';
+document.getElementById('hint').textContent=WAIT;
+function setTrusted(ok){
+ if(ok===trusted) return; trusted=ok;
+ var st=document.getElementById('st'), go=document.getElementById('go'), hint=document.getElementById('hint');
+ if(ok){ st.className='status ok'; document.getElementById('stt').innerHTML='&#10003; Certificate trusted - you are ready!';
+   go.className='btn go ready'; hint.textContent=KEY?'Tap to open the camera, then press Start.':'Now point the Camera app at the QR code in Focal\u2019s window.'; }
+ else { st.className='status wait'; document.getElementById('stt').innerHTML='Not trusted yet - finish steps 1-3 above.';
+   go.className='btn go'; hint.textContent=WAIT; }
+}
+function check(){ fetch(base+'health',{mode:'no-cors',cache:'no-store'}).then(function(){setTrusted(true);}).catch(function(){setTrusted(false);}); }
+check(); setInterval(check, 2500);
+</script>
+</body></html>

@@ -1,51 +1,31 @@
-# ── Secrets & generated certificates (NEVER commit) ────────────────
-# The local CA private key and leaf certs are generated per-machine at
-# first run by server/make_cert.py. They must never be published.
+# Secrets and certificates: made on each PC at first run, never published
 *.key
 *.pem
 *.cer
 *.crt
 *.pfx
 relay_key.txt
-server/ca.key
-server/ca.pem
-server/cert.pem
-server/key.pem
-server/phonecam-ca.cer
 
-# ── Python virtual environment ─────────────────────────────────────
-.venv/
-venv/
-__pycache__/
-*.pyc
-*.pyo
-
-# ── Build artifacts ────────────────────────────────────────────────
-# Portable edition ships its own embedded Python (~600 MB) + a copy of
-# the app. It is a release asset, not source — build it locally.
-Focal-Portable/
-Focal-Portable.zip
-*.zip
-
-# Compiled launcher (rebuild from Launcher.cs)
+# Builds
+target/
+rust/dist/
+rust/gen/
 *.exe
-*.obj
+*.zip
 *.pdb
 
-# ── Third-party (downloaded on demand by install_unitycapture.ps1) ─
+# Python (tests, the icon generator)
+.venv/
+__pycache__/
+*.pyc
+
+# Third-party, downloaded by Focal 2.x
 UnityCapture/
 
-# ── Editor / local config ──────────────────────────────────────────
+# Editor / local config
 .claude/
 .vscode/
 .idea/
 Thumbs.db
 desktop.ini
-
-# build outputs
-Focal-SingleFile.exe
-SingleExe.stamped.cs
-
-# icon generator preview output + pre-Focal backup (local only)
 assets/icon_preview_*.png
-assets/icon_phonecam_backup.ico

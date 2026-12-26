@@ -32,7 +32,7 @@
   html,body{margin:0;height:100%;overflow:hidden;color:var(--txt);background-color:#07090d;
     background:radial-gradient(135% 95% at 50% -12%, #1b2231 0%, #0d1117 56%, #07090d 100%) #07090d;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  #preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#07090d;z-index:0;touch-action:none}
+  #preview{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:0;touch-action:none}
   #preview.mirror{transform:scaleX(-1)}
   #preview.rot180{transform:rotate(180deg)}
   #preview.mirror.rot180{transform:scaleX(-1) rotate(180deg)}
@@ -275,15 +275,38 @@
   .dim-sub{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.5px;
     color:rgba(230,237,243,.12)}
   .dim-dot{width:7px;height:7px;border-radius:50%;background:rgba(63,185,80,.35)}
+  /* control lock: a full-screen transparent catcher (video stays visible) that swallows accidental
+     taps while the phone sits on a stand. Above the docks/sheet (z48), below dim/flash. Hold anywhere
+     to unlock. */
+  .lockmask{position:fixed;inset:0;z-index:48;display:flex;align-items:flex-start;justify-content:center;
+    background:transparent;touch-action:none;-webkit-user-select:none;user-select:none}
+  .lockmask[hidden]{display:none}
+  .lockmask-badge{margin-top:calc(env(safe-area-inset-top,10px) + 14px);display:flex;align-items:center;gap:7px;
+    padding:8px 14px;border-radius:999px;background:var(--lg-fill),rgba(10,13,18,.6);backdrop-filter:var(--lg-blur);
+    border:1px solid var(--glass-line);box-shadow:var(--lg-hi),var(--lg-sh);color:#eef2f7;font-size:12.5px;
+    font-weight:600;letter-spacing:.4px;opacity:.92;pointer-events:none;transition:color .2s,border-color .2s}
+  .lockmask-badge svg{width:16px;height:16px}
+  .lockmask.holding .lockmask-badge{color:var(--accent);border-color:var(--accent)}
   /* Phone in LANDSCAPE: keep the same dock layout, just more compact. The vertical
      zoom uses the (now tall) right edge; the bottom dock + sheet stay at the bottom. */
   @media (orientation: landscape) and (max-height: 560px){
     /* keep the zoom dock in the middle band so its value chip never rides up under the
        top-right buttons and its bottom never reaches the lens pills / Stop dock */
-    .zoomdock{ top:48%; padding:7px 5px; gap:6px; }
-    .vztrack{ height:42vh; max-height:184px; width:40px; }
-    .lensdock{ top:48%; }              /* keep the lens column centered on the zoom slider */
-    .leftdock{ top:48%; }              /* mirror the right-edge controls */
+    /* 16:9 video hugs the LEFT (same size) with ONE black control strip on the RIGHT, so the lens
+       pills sit right NEXT TO the zoom slider (the most-used control). Sizing the #preview box (not
+       object-position) keeps the Mirror flip inside the box so the layout never jumps. */
+    /* EXPLICIT width (not width:auto): #preview is a <video> and the overlays include an <svg> —
+       both are REPLACED elements, for which width:auto means "intrinsic size", NOT "stretch between
+       left and right". So an auto width collapses the video/grid to 300/viewBox px instead of the
+       strip-box. A calc() length sizes them deterministically in every engine. */
+    #preview{ left:0; right:auto; width:calc(100% - env(safe-area-inset-right,0px) - 150px); }
+    /* the framing grid + horizon level must track the left-aligned video box (not span the control
+       strip), or the rule-of-thirds lines / level line no longer line up with the sent frame */
+    .grid-ov,.level-ov{ left:0; right:auto; width:calc(100% - env(safe-area-inset-right,0px) - 150px); }
+    .zoomdock{ top:50%; right:calc(env(safe-area-inset-right,0px) + 8px); padding:7px 5px; gap:6px; }
+    .vztrack{ height:34vh; max-height:150px; width:40px; }
+    .lensdock{ top:50%; left:auto; right:calc(env(safe-area-inset-right,0px) + 62px); }
+    .leftdock{ top:30%; left:calc(env(safe-area-inset-left,0px) + 8px); right:auto; gap:7px; }
     .zoomhud{ top:28%; font-size:34px; }
     .botdock{ gap:6px; padding:6px calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,6px) + 6px) calc(env(safe-area-inset-left,0px) + 16px); }
     .lens{ padding:6px 11px; font-size:13px; }
@@ -382,6 +405,12 @@
       <button class="sheet-close" id="sheetClose" type="button" aria-label="Close controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 
       <div class="sheet-scroll">
+        <div class="sec">Quick</div>
+        <div class="toggles" style="grid-template-columns:repeat(2,1fr)">
+          <button class="toggle" id="optDiscordBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z"/></svg></span>Optimize for Discord</button>
+          <button class="toggle" id="lockBtn"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Lock controls</button>
+        </div>
+
         <div class="sec">Stream</div>
         <div class="ctrl-row">
           <div class="ctrl-head"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="4" height="6" rx="1.3"/><rect x="10" y="9" width="4" height="11" rx="1.3"/><rect x="17" y="4" width="4" height="16" rx="1.3"/></svg> Bitrate <span class="val" id="brVal">8.0 Mbps</span></div>
@@ -437,6 +466,9 @@
   <div class="dim" id="dim" role="button" aria-label="Wake screen" hidden>
     <div class="dim-time" id="dimTime">0:00</div>
     <div class="dim-sub"><span class="dim-dot"></span> streaming — tap to wake</div>
+  </div>
+  <div class="lockmask" id="lockMask" hidden>
+    <div class="lockmask-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Locked — hold to unlock</div>
   </div>
   <div class="log" id="log"></div>
 
@@ -654,10 +686,15 @@ function _rafLoop(){
 }
 function _reprimeRVFC(){                                // re-issue the callback against the CURRENT srcObject
   if(!_hasRVFC || !usingCanvas) return;                // (used after a seamless lens swap + by the watchdog)
+  if(rafId) return;                                    // already on the rAF fallback (display-driven, self-heals):
+                                                        // re-arming rVFC here would leave TWO draw loops running,
+                                                        // each drawing every frame (M1 double-loop). rAF needs no re-prime.
   if(rvfcId){ try{ srcVideo.cancelVideoFrameCallback(rvfcId); }catch{} }
   rvfcId=srcVideo.requestVideoFrameCallback(_rvfcLoop);
 }
 function startDrawLoop(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId=0; }   // never stack two draw loops (rVFC + rAF) on a restart
+  if(rvfcId){ try{ srcVideo.cancelVideoFrameCallback(rvfcId); }catch{} rvfcId=0; }
   if(!_hasRVFC){ _rafLoop(); return; }
   rvfcFrames=0; _rvfcLoop();
   // rVFC is SOURCE-driven; the old rAF path was DISPLAY-driven and self-healed on any source stall.
@@ -812,7 +849,7 @@ function scheduleCamRecovery(switchCam=false){
     if(!running) return;
     let ok=false;
     try{ ok=await reacquire(switchCam); }catch{}
-    if(ok) camRetryDelay=800;
+    if(ok){ camRetryDelay=800; updateAggState(); }        // the pill still says "camera lost"
     else if(running){ camRetryDelay=Math.min(camRetryDelay*2, 5000); scheduleCamRecovery(switchCam); }
   }, camRetryDelay);
 }
@@ -839,6 +876,16 @@ async function reacquire(switchCam=false){
   try{ fresh=await getStream(); }
   catch(e){
     log('Camera error: '+e.message);
+    if(switchCam){
+      // A LENS/FACING switch already STOPPED the old stream above — it's dead, so restoring it here
+      // would wire a stopped/ended track everywhere = permanent black under a "LIVE" pill. Drop it,
+      // say so, and let the backoff recovery reopen the camera (the caller rolls the lens identity
+      // back, so the retry reopens the previous lens). Mirrors the canvas path in switchLensSeamless.
+      camStream=null; camTrack=null;
+      setState('camera lost — retrying…','bad');
+      scheduleCamRecovery(true);
+      return false;
+    }
     camStream=old; camTrack=oldTrack;            // (for fps/res the old one is still LIVE) -> restore the display/HUD
     showBadge(); reflectActualFps();
     return false;                                // the caller can roll back the fps/resolution change
@@ -1066,6 +1113,10 @@ async function sampleStats(){
     `<span style="color:${qc}">${fmtMbps(dispMbps)}Mbps</span>`+
     `${worstLoss>=0.5?(' · '+worstLoss.toFixed(0)+'% ↓'):''}${worstRtt>0.1?(' · '+Math.round(worstRtt*1000)+'ms'):''}`+
     ` · ${fmtElapsed()}`;
+  // mirror the numbers to the PC app (connection HUD) over the existing meta channel — no new loop
+  if(ws && ws.readyState===1) ws.send(JSON.stringify({type:'meta', stats:{
+    w:dispW, h:dispH, fps:Math.round(dispFps), mbps:+dispMbps.toFixed(2),
+    loss:+worstLoss.toFixed(1), rtt:Math.round(worstRtt*1000)}}));
   if(autoBitrate) adaptBitrate(worstLoss);
 }
 // AIMD: back off on packet loss (×0.8), ramp up on a clean line (+0.5 Mbps) up to the slider ceiling
@@ -1473,6 +1524,55 @@ const sheetBackdrop=$('#sheetBackdrop');
 function openSheet(){ sheet.classList.add('open'); sheetBackdrop.hidden=false; moreBtn.classList.add('on'); ui.classList.add('sheet-open'); }
 function closeSheet(){ sheet.classList.remove('open'); sheetBackdrop.hidden=true; moreBtn.classList.remove('on'); ui.classList.remove('sheet-open'); }
 moreBtn.onclick=()=>{ sheet.classList.contains('open') ? closeSheet() : openSheet(); };
+
+// ---- Quick actions: Optimize-for-Discord preset + control lock ----
+const optDiscordBtn=$('#optDiscordBtn'), lockBtn=$('#lockBtn'), lockMask=$('#lockMask');
+function _syncStreamUI(){                                   // reflect res/fps/bitrate/auto state onto the controls
+  resLbl.textContent=RES_LBL[RES[resIdx]];
+  fpsLbl.textContent=FPS[fpsIdx]+' fps'; fpsBtn.classList.remove('capped'); fpsBtn.removeAttribute('title');
+  brEl.value=Math.round(bitrateKbps/1000); brVal.textContent=(bitrateKbps/1000).toFixed(1)+' Mbps'; setRange(brEl);
+  autoBrBtn.classList.toggle('on', autoBitrate);
+}
+async function optimizeForDiscord(){
+  closeSheet();
+  const snap={resIdx,fpsIdx,bitrateKbps,facing,deviceId,curBase,absZoom,zoom,autoBitrate,detailZoom};
+  resIdx=RES.indexOf('1280x720'); if(resIdx<0) resIdx=0;   // Discord caps webcams at 720p30 -> higher is wasted upload
+  fpsIdx=FPS.indexOf(30); if(fpsIdx<0) fpsIdx=1;
+  bitrateKbps=3000; autoBitrate=true;                       // 3 Mbps ceiling is plenty at 720p30; AIMD adapts down on loss
+  facing='environment'; deviceId=null; curBase=1; absZoom=1; zoom=1; zoomChipPrev=null;   // back cam, main lens, no crop
+  detailZoom=false; detailBtn.classList.remove('on');       // 4K sensor capture is the OPPOSITE of "minimize upload" -> off
+  _syncStreamUI(); syncZoomUI(); saveSettings(); updateDockCap();
+  log('Optimized for Discord — 720p · 30 fps · 3 Mbps · auto', 4200);
+  if(running){
+    const ok=await reacquire(true);                         // camera/lens changed -> release-first restart
+    if(ok===false){                                         // failed -> roll back; reacquire's recovery reopens the old cam
+      ({resIdx,fpsIdx,bitrateKbps,facing,deviceId,curBase,absZoom,zoom,autoBitrate,detailZoom}=snap);
+      detailBtn.classList.toggle('on', detailZoom);
+      _syncStreamUI(); syncZoomUI(); saveSettings(); updateDockCap();
+    }
+  }
+}
+optDiscordBtn && (optDiscordBtn.onclick=optimizeForDiscord);
+
+// control lock — for a phone on a stand: a transparent full-screen catcher swallows accidental taps
+// (the video stays visible); hold anywhere ~600ms to unlock. Session-only (a reload also clears it) so a
+// lock can never strand the page. Wake-lock / reconnect / streaming keep running underneath.
+let locked=false, lockHoldT=0;
+function setLocked(on){
+  locked=on; if(lockMask) lockMask.hidden=!on;
+  if(!on){ clearTimeout(lockHoldT); lockMask && lockMask.classList.remove('holding'); }
+}
+lockBtn && (lockBtn.onclick=()=>{ closeSheet(); setLocked(true);
+  log('🔒 Controls locked — hold the screen to unlock', 4200); });
+if(lockMask){
+  lockMask.addEventListener('pointerdown', e=>{ e.preventDefault(); lockMask.classList.add('holding');
+    clearTimeout(lockHoldT); lockHoldT=setTimeout(()=>{ setLocked(false); log('Unlocked', 1500); }, 600); });
+  const cancelHold=()=>{ clearTimeout(lockHoldT); lockMask.classList.remove('holding'); };
+  lockMask.addEventListener('pointerup', ()=>{ if(!locked) return; cancelHold();
+    log('🔒 Locked — hold to unlock', 2400); });                 // released before 600ms = an accidental bump
+  lockMask.addEventListener('pointercancel', cancelHold);
+  lockMask.addEventListener('pointerleave', cancelHold);
+}
 $('#sheetHandle').onclick=closeSheet;
 $('#sheetClose').onclick=closeSheet;
 sheetBackdrop.onclick=closeSheet;
@@ -1516,7 +1616,13 @@ adjBrightEl.value=adjBright; adjContrastEl.value=adjContrast; adjSatEl.value=adj
 gridBtn.classList.toggle('on', gridOn); leftGrid.classList.toggle('on', gridOn); showGrid(gridOn);
 syncZoomUI(); setRange(brEl); setState('ready'); updateDockCap();
 loadIce();
-if(autostart){ setTimeout(()=>{ if(!running) start(); }, 400); }   // auto-start on load
+if(autostart){                                                      // auto-start on load
+  // Fire start() (getUserMedia + connect) right after the first paint instead of a flat 400ms wait —
+  // nothing here depends on a delay: loadSettings() ran synchronously above and loadIce() is
+  // fire-and-forget (its iceServers are only read later at addViewer/createOffer). Saves ~350ms
+  // off time-to-first-frame; the double-rAF keeps one paint so the UI is visible when the camera opens.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(!running) start(); }));
+}
 </script>
 </body>
 </html>

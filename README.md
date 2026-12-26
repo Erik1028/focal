@@ -1,11 +1,14 @@
 <div align="center">
 
-# 📱➜🎥 Focal
+<img src="rust/icons/icon.png" width="96" height="96" alt="">
 
-**Turn your iPhone into a wireless webcam for your PC — over Wi‑Fi, nothing to install on the phone.**
+# Focal
 
-Use your phone's (much better) camera in Discord, Zoom, OBS, Teams, or any app that takes a webcam.
-Just open a link in Safari — no phone app, no cable, no account.
+**Your iPhone as a wireless webcam for your Windows PC, over Wi‑Fi.**
+
+The phone just opens a page in Safari: no phone app, no cable, no account.
+
+[Download](https://github.com/Erik1028/focal/releases/latest) · [Website](https://erik1028.github.io/focal/)
 
 </div>
 
@@ -13,149 +16,113 @@ Just open a link in Safari — no phone app, no cable, no account.
 
 ## Why
 
-Your phone has a far better camera than most laptop or USB webcams. Focal streams it to your PC
-over your home Wi‑Fi and shows the live picture in a small desktop app. Optionally, it feeds that
-picture into a **virtual camera** so any app — Discord, Zoom, Teams, OBS — can use it.
+Your phone has a far better camera than most webcams. Focal streams it to your PC over your home network
+and shows the live picture in a window you can share in a call, or pass on to other apps through OBS.
 
-- **No app on the phone.** The phone just opens a web page in Safari (uses the browser's camera + WebRTC).
-- **No OBS required, no C++ build.** A tiny Python signaling relay does the plumbing; the picture is
-  decoded by real browsers for smooth, high‑fps video.
-- **Runs entirely on your LAN.** No cloud, no account, no data leaves your network.
-- **Portable build available** — a single folder that ships its own Python. Double‑click and go.
+- **Nothing to install on the phone.** It opens a web page and streams with WebRTC.
+- **One small file on the PC.** `Focal.exe` is about 9 MB and needs no installation. It is written in Rust and
+  uses the browser engine Windows already has (WebView2).
+- **Runs on your own network.** No account, no cloud, no telemetry.
 
----
+## Quick start
 
-## Quick start (portable — recommended)
+1. Download **`Focal.exe`** from the [latest release](https://github.com/Erik1028/focal/releases/latest) and run it.
+   If Windows shows *"Windows protected your PC"*: **More info → Run anyway** (it isn't signed).
+2. When Windows Firewall asks, allow it on **Private networks**.
+3. **First time only: trust the certificate on the iPhone.** Safari gives a page the camera only over a trusted
+   HTTPS connection, and on your own network that means a certificate your PC makes for itself.
+   - In Safari, open the **Install certificate** address from Focal's window (like `http://192.168.x.x:8080/`) and
+     download the profile.
+   - *Settings → Profile Downloaded → Install.*
+   - *Settings → General → About → Certificate Trust Settings*: turn on **PhoneCam Local CA**.
+4. **Scan the QR code** in Focal's window with the iPhone camera, press **Start** and allow the camera.
 
-1. Download from the [latest release](../../releases/latest) — either flavour:
-   - **`Focal-SingleFile.exe`** — one file, nothing to unzip. The first run unpacks itself to
-     `%LOCALAPPDATA%\Focal` (progress bar, ~20 s); every later run starts instantly.
-   - **`Focal-Portable.zip`** — the same app as a folder; unzip it anywhere.
-2. Double‑click **`Focal-SingleFile.exe`** (or **`Focal.exe`** inside the unzipped folder).
-   The window opens with a **QR code** and two web addresses.
-   - If Windows shows a blue *"Windows protected your PC"* box: **More info → Run anyway** (it's unsigned, not harmful).
-3. **Allow the firewall** (first time only). When Windows pops up the Defender Firewall dialog,
-   tick **Private networks → Allow access**.
-4. **On the iPhone — install the certificate** (first time only; Safari only allows the camera over
-   a *trusted* HTTPS connection):
-   - In Safari, open the **Certificate** address shown in the window (looks like `http://192.168.x.x:8080/`).
-   - Tap to download the profile → **Allow**.
-   - **Settings** → *"Profile Downloaded"* → **Install**.
-   - **Settings → General → About → Certificate Trust Settings** → turn **ON** "PhoneCam Local CA".
-     *(This switch is required on iOS.)*
-5. **On the iPhone — start the camera.** In Safari, **scan the QR code** (or open the `https://…:8443/`
-   address) → press **Start** → allow the camera. The live picture appears in the Focal window. ✅
+Phone and PC must be on the same network.
 
-> **Same Wi‑Fi network** on phone and PC is required (STUN/TURN‑free, direct LAN connection).
+**Coming from Focal 2.1 or older?** Close it first. The single-file edition's certificate is taken over, so the phone
+needs nothing new. With the portable folder, put the new `Focal.exe` in place of the old one in that folder and start
+it there once; or simply repeat step 3.
 
----
+## Use it in Discord, Zoom or Teams
 
-## Use it in Discord / Zoom / Teams (optional)
+- **Share the window.** Pick Focal's window as the screen share. The QR code, which holds the pairing
+  key, is hidden while a phone is connected.
+- **As a webcam, through [OBS Studio](https://obsproject.com/).** Add a *Browser* source with the address
+  `http://127.0.0.1:8080/viewer` (1280 × 720), press **Start Virtual Camera**, then pick **OBS Virtual Camera** in
+  your call.
 
-Watching the picture in the Focal window needs nothing extra. To feed it into a call you need a
-**virtual camera**:
+**Want a virtual camera without OBS?** Focal 3.0 doesn't have that yet.
+[Focal 2.1](https://github.com/Erik1028/focal/releases/tag/v2.1) does (through Unity Capture) and stays available.
+Run only one of the two at a time.
 
-- **Built‑in (no OBS):** run `install_unitycapture.ps1` **once as Administrator** to register the
-  [Unity Capture](https://github.com/schellingb/UnityCapture) virtual camera. Focal then pipes the
-  phone's video straight into it — pick **"Unity Video Capture"** as the camera in Discord/Zoom.
-- **OBS route:** install OBS Studio, enable *Tools → WebSocket Server Settings* once, then click the
-  **OBS** button in the Focal window — it creates the browser source and starts the OBS Virtual
-  Camera automatically. Pick **"OBS Virtual Camera"** in your call.
+Focal sends **video only**: keep using your usual microphone.
 
-Only **video** is sent — keep using your normal microphone.
+## On the phone
 
----
-
-## Phone controls
-
-The phone page is a full‑screen preview with a pull‑up control layer:
-
-- **Zoom** — vertical slider on the right edge, or pinch. Zooming auto‑picks the best lens (0.5× / 1× / 2×), like the iOS camera app.
-- **Lens buttons** — 0.5× / 1× / 2× / Front.
-- **Gear** — Bitrate, FPS, Resolution, Flash, Mirror, 180° rotate, framing grid & level, and image
-  adjustments (brightness / contrast / saturation).
-- 60 fps works on the main camera at 720p on most iPhones; higher bitrate (10–15 Mbps) = sharper on good Wi‑Fi.
-- Auto‑reconnect: if you switch apps and come back, it re‑opens the camera and re‑connects.
-
----
+- **Lenses and zoom:** 0.5× / 1× / 2× / Front, a zoom slider or pinch. Zooming switches to the right lens.
+- **Quality:** 480p to 1080p, 24 / 30 / 60 fps, 2 to 40 Mbps or Auto, and *Optimize for Discord* in one tap.
+- **Picture:** brightness, contrast, saturation, warmth, 180° rotate, mirror, framing grid and level.
+- **On a stand:** lock the controls against stray taps, or black out the screen to save battery.
+- It reconnects by itself when you come back from another app.
 
 ## How it works
 
 ```
-📱 iPhone Safari (getUserMedia + WebRTC)
-        │  Wi‑Fi / LAN
-        ▼
-🖥️  Focal (Python aiohttp) — signaling relay only, multi‑viewer
-        ├─►  App preview  (embedded browser, hardware decode → smooth fps)
-        └─►  Virtual‑camera bridge  →  Unity Capture / OBS  →  🎮 Discord / Zoom / Teams
+iPhone, Safari (camera + WebRTC)
+      │  your own network
+      ▼
+Focal.exe (Rust) ── passes the WebRTC handshake on; the video goes straight from the phone to each viewer
+      ├─►  Focal's window (WebView2)
+      └─►  http://127.0.0.1:8080/viewer  →  OBS  →  Discord / Zoom / Teams
 ```
 
-The Python server only relays WebRTC signaling — the video itself is decoded by real browser engines
-(the in‑app preview and, if used, OBS), which is why the picture stays smooth even at high fps. A small
-internal bridge additionally decodes one copy of the stream to feed the DirectShow virtual camera, so
-Discord sees exactly what your phone sends.
+| Path | What it is |
+|---|---|
+| `rust/src/main.rs` | The window and the app's state |
+| `rust/src/server.rs` | HTTPS `:8443` (camera page) and HTTP `:8080` (certificate, viewer page) |
+| `rust/src/relay.rs` | Pairs the phone with its viewers (WebRTC signaling) |
+| `rust/src/certs.rs` | The local certificate authority and the server's certificate |
+| `rust/ui/` | What the window shows |
+| `web/` | The phone's camera page and the viewer page, compiled into the exe |
 
-**Why the certificate?** Browsers only hand out the camera over a secure (HTTPS) context. On a LAN
-there's no public CA, so Focal generates its own **local CA + leaf certificate** at first run
-(`server/make_cert.py`) and you trust it once on the phone. The CA private key never leaves your PC
-and is **never committed to this repo** (see [Security](#security)).
+The Python version is in the [`v2.1`](https://github.com/Erik1028/focal/tree/v2.1) tag.
 
----
+### Build it yourself
 
-## Run from source
-
-Requires **Python 3.12** on Windows 10/11.
+With [Rust](https://rustup.rs/) on Windows 10 or 11:
 
 ```powershell
-# 1. Create the environment, install deps, generate the cert, and launch the GUI:
-powershell -ExecutionPolicy Bypass -File run_app.ps1
-
-# (advanced) headless server, no GUI:
-powershell -ExecutionPolicy Bypass -File run.ps1
+cd rust
+cargo test --release
+cargo build --release   # target\release\focal.exe
 ```
 
-Key files:
-
-| Path | Role |
-|---|---|
-| `app.py` | Desktop GUI (PySide6): live preview, QR code, virtual‑camera picker, one‑click setup |
-| `server/server.py` | aiohttp HTTPS + WebSocket signaling relay + virtual‑camera bridge |
-| `server/make_cert.py` | Generates the local CA + server certificate (per machine, never committed) |
-| `web/index.html` | Phone capture page (getUserMedia + WebRTC offerer) |
-| `web/viewer.html` | Browser viewer page (used by OBS Browser Source) |
-| `Launcher.cs` | Tiny C# `.exe` launcher used by the portable build |
-| `install_unitycapture.ps1` | Registers the Unity Capture virtual camera (Admin) |
-| `allow_firewall.ps1` | Opens ports 8080/8443 on the Private profile (Admin) |
-| `requirements.txt` | aiohttp, aiortc, av, numpy, pyvirtualcam, cryptography, PySide6, qrcode, pillow |
-
-Ports: **8080** (HTTP — certificate download) and **8443** (HTTPS — camera page).
-
----
+[GitHub Actions](.github/workflows/windows.yml) builds every version too, and tries it end to end with the real phone
+page before it can be released.
 
 ## Troubleshooting
 
-| Symptom | Fix |
+| Problem | Fix |
 |---|---|
-| Phone says *"server cannot be found"* | Firewall (step 3), or phone/PC are on different Wi‑Fi networks. |
-| Safari won't turn on the camera | The certificate isn't trusted yet — the *Certificate Trust Settings* switch (step 4). |
-| App shows a white / blank window | An old copy is still running. Close all Focal windows and relaunch (a single‑instance guard prevents port clashes). |
-| Discord shows a green/garbled image | Make sure a virtual camera is installed (Unity Capture or OBS) and selected; restart Discord after installing it. |
-| App won't open at all | Run `Start-Focal (debug).bat` (portable) to see the error. |
+| The phone can't open the page | Check that both are on the same network, and that Windows has your Wi‑Fi as a **Private** network (*Settings → Network & internet → Wi‑Fi → your network*). Then look for Focal under *Allow an app through Windows Firewall* and tick **Private**; [`allow_firewall.ps1`](allow_firewall.ps1) opens the two ports instead. |
+| Safari won't turn the camera on | The *Certificate Trust Settings* switch (step 3) is still off. |
+| "Port already in use" | Another program uses port 8443 or 8080. Close it, then press **Start**. |
+| "Focal is already running" | Another Focal is still open; close that one first. No window? End `Focal.exe` or `pythonw.exe` (Focal 2.1) in Task Manager. |
+| The phone says "access denied" | It was opened without the key: scan the QR code in Focal's window. |
+| Nothing opens on Windows 10 | Install Microsoft's [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). |
 
----
+Focal keeps its certificate and a small log in `%LOCALAPPDATA%\Focal`.
 
 ## Security
 
-- The **local CA private key and certificates are never committed.** They're generated per machine at
-  first run and are covered by `.gitignore` (`*.key`, `*.pem`, `*.cer`, …). The portable ZIP is built
-  with a guard that **aborts if any key/cert material is present**.
-- The relay is protected by an auto‑minted token embedded in the QR/URL, and cross‑origin WebSocket
-  upgrades are rejected — so a stray page on your network can't hijack the camera slot.
-- Everything stays on your LAN. No STUN/TURN, no cloud relay, no telemetry.
-
----
+- The certificate authority is made on your PC. Its private key never leaves it, and is never in this repository.
+- The QR code carries a random key: without it, nobody on your network can take over the camera or watch it, and
+  connections from other websites are refused.
+- Want a new key? Focal keeps the one it had in 2.1. Close Focal, run
+  `reg delete HKCU\Software\PhoneCam\PhoneCam /v relay_key /f`, start it again and scan the new QR code.
+- The phone asks a public STUN server (Google's) for its network address, like any WebRTC app. The picture never goes
+  there.
 
 ## License
 
-[MIT](LICENSE). Includes on‑demand use of [Unity Capture](https://github.com/schellingb/UnityCapture)
-(© Bernhard Schelling, MIT) — downloaded by the install script, not redistributed here.
+[MIT](LICENSE)

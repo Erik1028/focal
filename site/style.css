@@ -98,13 +98,6 @@ footer p{max-width:42em}
 
 .scene{position:relative;margin:0;aspect-ratio:620/470;padding:0}
 .pc{position:absolute;right:2%;top:4%;width:80%;border-radius:10px;overflow:hidden;background:#000;border:1px solid #2b313b;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.pc-bar{display:flex;align-items:center;height:26px;padding:0 0 0 10px;background:#1b1f26;font-size:11.5px;color:#c4cbd4;gap:0}
-.pc-bar span{order:-1;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc-bar i{width:34px;height:26px;position:relative}
-.pc-bar i::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%)}
-.pc-bar i:nth-child(1)::before{height:0;border-top:1px solid #aab2bd}
-.pc-bar i:nth-child(2)::before{border:1px solid #aab2bd}
-.pc-bar i:nth-child(3)::before{background:linear-gradient(45deg,transparent 46%,#aab2bd 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#aab2bd 46% 54%,transparent 54%)}
 .pc img{width:100%}
 .phone{position:absolute;left:0;bottom:3%;width:64%;padding:7px 9px;border-radius:30px;background:linear-gradient(145deg,#3a3f47,#15181d 40%,#2a2e35);
   box-shadow:0 34px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08);transform:rotate(-2.5deg)}
@@ -146,7 +139,7 @@ footer p{max-width:42em}
 .split-pic{margin:0}
 .split-pic figcaption{margin-top:12px;color:var(--dim);font-size:14px;text-align:center}
 .phone-frame img{padding:6px 8px;border-radius:26px;background:linear-gradient(145deg,#3a3f47,#15181d 40%,#2a2e35);box-shadow:0 30px 60px rgba(0,0,0,.55)}
-.split-pic .settings{margin:0 auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 30px 70px rgba(0,0,0,.6);max-width:min(392px,100%)}
+.split-pic .win{border-radius:10px;border:1px solid var(--line);box-shadow:0 30px 70px rgba(0,0,0,.6);width:100%;height:auto}
 @media (max-width:860px){.split,.split.rev{grid-template-columns:1fr}.split.rev .split-pic{order:0}}
 .list{margin:16px 0 0;padding:0;list-style:none}
 .list li{padding:11px 0;border-top:1px solid var(--line);color:var(--dim);font-size:16px}

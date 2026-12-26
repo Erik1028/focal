@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focal</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header id="titlebar" data-tauri-drag-region>
+  <span data-tauri-drag-region>Focal</span>
+  <button id="win-min" title="Minimise"><svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg></button>
+  <button id="win-max" title="Maximise"><svg viewBox="0 0 14 14"><rect x="3" y="3" width="8" height="8"/></svg></button>
+  <button id="win-close" title="Close"><svg viewBox="0 0 14 14"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+</header>
+
+<main>
+  <aside>
+    <div class="brand">
+      <img src="logo.png" alt="" width="36" height="36">
+      <div><b>Focal</b><small>your iPhone as a wireless webcam</small></div>
+    </div>
+
+    <div class="scroll">
+      <h2>Status</h2>
+      <section class="card status">
+        <div><i class="dot" id="dot-server"></i><b>Server</b><span id="val-server"></span></div>
+        <div><i class="dot" id="dot-phone"></i><b>iPhone</b><span id="val-phone"></span></div>
+      </section>
+
+      <h2>Connect</h2>
+      <section class="card steps">
+        <div>
+          <i class="num" id="num-cert">1</i>
+          <p><b>Install certificate</b><code id="url-cert">—</code></p>
+          <button class="ghost" id="copy-cert">Copy</button>
+        </div>
+        <div>
+          <i class="num" id="num-cam">2</i>
+          <p><b>Open the camera</b><code id="url-cam">—</code></p>
+          <button class="ghost" id="copy-cam">Copy</button>
+        </div>
+      </section>
+      <p class="hint">Step 1 is needed only once per iPhone, before its first connection.</p>
+    </div>
+
+    <footer>
+      <button class="primary" id="btn-start" hidden>Start</button>
+      <div><span id="line"></span><button class="ghost" id="btn-stop" hidden>Stop</button></div>
+    </footer>
+  </aside>
+
+  <div id="stage">
+    <video id="video" autoplay muted playsinline></video>
+    <div id="note" class="glass" hidden></div>
+    <div id="empty">
+      <div id="qr" hidden></div>
+      <h1 id="empty-title"></h1>
+      <p id="empty-sub"></p>
+      <small id="empty-faint"></small>
+    </div>
+    <div id="chip" class="glass"><i class="dot" id="dot-chip"></i><b id="chip-text"></b></div>
+    <div id="bar" class="glass"><button id="btn-full" title="Fullscreen (F11)">Fullscreen</button></div>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
